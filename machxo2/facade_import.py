@@ -164,6 +164,7 @@ def get_bel_index(rg, loc, name):
 packages = {}
 pindata = []
 variants = {}
+spinedata = []
 
 def process_devices_db(family, device):
     devicefile = path.join(database.get_db_root(), "devices.json")
@@ -212,6 +213,14 @@ def process_pio_db(rg, device):
             bel_idx = get_bel_index(rg, loc, pio)
             if bel_idx is not None:
                 pindata.append((loc, bel_idx, bank, pinfunc, dqs))
+
+def process_spine_data(rg, chip):
+    spine_rows = set()
+    for l in sorted(rg.tiles, key=lambda l : (l.y, l.x)):
+        t = rg.tiles[l]
+        if "SPINE" in t.info.type:
+            spine_rows.add(l.y)
+    spinedata.extend(sorted(list(spine_rows)))
 
 def write_database(dev_name, chip, rg, endianness):
     def write_loc(loc, sym_name):
@@ -375,6 +384,10 @@ def write_database(dev_name, chip, rg, endianness):
     for tt, idx in sorted(tiletype_names.items(), key=lambda x: x[1]):
         bba.s(tt, "name")
 
+    bba.l("spine_info", "SpineInfoPOD")
+    for spine_row in spinedata:
+        bba.u32(spine_row, "spine_row")
+
     for name, var_data in sorted(variants.items()):
         bba.l("supported_packages_%s" % name, "PackageSupportedPOD")
         for package in var_data["packages"]:
@@ -408,6 +421,7 @@ def write_database(dev_name, chip, rg, endianness):
     bba.r_slice("pio_info", len(pindata), "pio_info")
     bba.r_slice("tiles_info", (max_col + 1) * (max_row + 1), "tile_info")
     bba.r_slice("variant_data", len(variants), "variant_info")
+    bba.r_slice("spine_info", len(spinedata), "spine_info")
 
     bba.pop()
     return bba
@@ -488,6 +502,7 @@ def main():
     max_col = chip.get_max_col()
     process_pio_db(rg, args.device)
     process_devices_db(chip.info.family, chip.info.name)
+    process_spine_data(rg, chip)
     bba = write_database(args.device, chip, rg, "le")
 
 
