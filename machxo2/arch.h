@@ -133,6 +133,10 @@ NPNR_PACKED_STRUCT(struct VariantInfoPOD {
     RelSlice<SuffixeSupportedPOD> suffixes;
 });
 
+NPNR_PACKED_STRUCT(struct SpineInfoPOD {
+    int32_t row;
+});
+
 NPNR_PACKED_STRUCT(struct ChipInfoPOD {
     RelPtr<char> family;
     RelPtr<char> device_name;
@@ -145,6 +149,7 @@ NPNR_PACKED_STRUCT(struct ChipInfoPOD {
     RelSlice<PIOInfoPOD> pio_info;
     RelSlice<TileInfoPOD> tile_info;
     RelSlice<VariantInfoPOD> variants;
+    RelSlice<SpineInfoPOD> spine_info;
 });
 
 /************************ End of chipdb section. ************************/
@@ -923,6 +928,8 @@ struct Arch : BaseArch<ArchRanges>
 
     // Helper function for above
     bool slices_compatible(LogicTileStatus *lts) const;
+
+    bool is_spine_row(int row) const;
 
     void assign_arch_info_for_cell(CellInfo *ci);
     void assignArchInfo() override;
